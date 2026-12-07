@@ -50,108 +50,53 @@ string test_file_name = "tests";
 #define cout fout
 #endif
 
-// qry(i) = min r s.t. [i,r] covers all prime powers so far, so a segment free of q_t works iff qry(L) <= R
-
-ll spf[200005], pid[400005], seg[800005];
-vector<ll> pws;
-vector<vector<ll>> occ;
-
-void build(ll v, ll tl, ll tr) {
-    if (tl == tr) {
-        seg[v] = tl;
-        return;
-    }
-    seg[v] = 0;
-    ll tm = (tl + tr) / 2;
-    build(2 * v, tl, tm), build(2 * v + 1, tm + 1, tr);
-}
-
-void upd(ll v, ll tl, ll tr, ll l, ll r, ll x) {
-    if (r < tl || tr < l) return;
-    if (l <= tl && tr <= r) {
-        seg[v] = max(seg[v], x);
-        return;
-    }
-    ll tm = (tl + tr) / 2;
-    upd(2 * v, tl, tm, l, r, x), upd(2 * v + 1, tm + 1, tr, l, r, x);
-}
-
-ll qry(ll v, ll tl, ll tr, ll i) {
-    if (tl == tr) return seg[v];
-    ll tm = (tl + tr) / 2;
-    if (i <= tm) return max(seg[v], qry(2 * v, tl, tm, i));
-    return max(seg[v], qry(2 * v + 1, tm + 1, tr, i));
-}
+const ll MOD = 998244353;
 
 int main() {
     ios_base::sync_with_stdio(0);
     cin.tie(0), cout.tie(0);
 
-    ll mx = 200000, mx2 = 400000;
-    for (ll i = 2; i <= mx; i++)
-        if (!spf[i])
-            for (ll j = i; j <= mx; j += i)
-                if (!spf[j]) spf[j] = i;
-
-    vector<bool> comp(mx2 + 1);
-    for (ll i = 2; i <= mx2; i++)
-        if (!comp[i])
-            for (ll j = 2 * i; j <= mx2; j += i) comp[j] = 1;
-
-    for (ll p = 2; p <= mx2; p++)
-        if (!comp[p])
-            for (ll q = p; q <= mx2; q *= p) pws.pb(q);
-    ssort(pws);
-    for (ll i = 0; i < sz(pws); i++) pid[pws[i]] = i;
-    occ.resize(sz(pws));
+    vector<ll> fact(1e5 + 1, 1);
+    for (ll i = 1; i <= 1e5; i++) {
+        fact[i] = (fact[i - 1] * i) % MOD;
+    }
 
     ll t; cin >> t;
     while (t--) {
         ll n; cin >> n;
-        vector<ll> a(n + 1);
-        for (ll i = 1; i <= n; i++) cin >> a[i];
-
-        vector<ll> touched;
-        for (ll i = 1; i <= n; i++) {
-            ll x = a[i];
-            while (x > 1) {
-                ll p = spf[x], q = 1;
-                while (x % p == 0) {
-                    x /= p, q *= p;
-                    if (occ[pid[q]].empty()) touched.pb(pid[q]);
-                    occ[pid[q]].pb(i);
-                }
-            }
+        map<pll, ll> blocks;
+        for (ll i = 0; i < n; i++) {
+            ll x, y; cin >> x >> y;
+            if (x > y) swap(x, y);
+            blocks[{x, y}]++;
         }
-
-        build(1, 1, n);
-        vector<ll> ans;
-        for (ll idx = 0; idx < sz(pws); idx++) {
-            vector<ll>& ps = occ[idx];
-            if (ps.empty()) {
-                if (qry(1, 1, n, 1) <= n) ans.pb(pws[idx]);
+        ll ans = 1;
+        ll prev_x = 0, prev_y = 0;
+        for (auto [block, cnt] : blocks) {
+            auto [x, y] = block;
+            if (x < prev_x || y < prev_y) {
+                ans = 0;
                 break;
             }
-            bool ok = false;
-            ll prv = 0;
-            for (ll j = 0; j <= sz(ps); j++) {
-                ll cur = j < sz(ps) ? ps[j] : n + 1;
-                if (prv + 1 <= cur - 1 && !ok && qry(1, 1, n, prv + 1) <= cur - 1) ok = 1;
-                prv = cur;
+            if (prev_x && prev_y) {
+                if (prev_x != prev_y) {
+                    ll tmp = ans;
+                    ans = (ans * (x - prev_x + 1)) % MOD;
+                    ans = (ans * (y - prev_y + 1)) % MOD;
+                    tmp = (tmp * max(0LL, x - prev_y + 1)) % MOD;
+                    tmp = (tmp * max(0LL, y - prev_x + 1)) % MOD;
+                    ans = (ans + tmp) % MOD;
+                } else {
+                    ans = (ans * (x - prev_x + 1)) % MOD;
+                    ans = (ans * (y - prev_y + 1)) % MOD;
+                }
             }
-            if (ok) ans.pb(pws[idx]);
-            prv = 0;
-            for (ll j = 0; j < sz(ps); j++) {
-                upd(1, 1, n, prv + 1, ps[j], ps[j]);
-                prv = ps[j];
-            }
-            if (prv < n) upd(1, 1, n, prv + 1, n, n + 1);
+            ans = (ans * fact[cnt]) % MOD;
+            prev_x = x;
+            prev_y = y;
         }
-
-        cout << sz(ans) << '\n';
-        for (ll i = 0; i < sz(ans); i++) cout << ans[i] << ' ';
-        cout << '\n';
-        for (ll id : touched) occ[id].clear();
+        if (prev_x != prev_y) ans = (2 * ans) % MOD;
+        cout << ans << '\n';
     }
 
     return 0;
