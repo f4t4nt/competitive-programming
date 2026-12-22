@@ -12,7 +12,7 @@ typedef long double ld;
 //              - det()     determinant, elimination on an ld copy
 //              - inv()     inverse, floating T only (rows get divided)
 //  Complexity:  * is O(n m k), ^ is O(n^3 log p), det / inv O(n^3)
-//  Notes:      - no overflow guard on T = ll; use T = mll (number_theory.h)
+//  Notes:      - no overflow guard on T = ll; use T = mll (number-theory.h)
 //                for modular, T = ld if entries outgrow ll
 //              - det() / inv() are numeric, not for T = mll
 // -----------------------------------------------------------------------------
